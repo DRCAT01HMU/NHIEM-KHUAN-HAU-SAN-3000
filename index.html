@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc nghiệm Y Khoa - Nhiễm khuẩn hậu sản</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+            position: relative;
+        }
+
+        /* Watermark */
+        body::after {
+            content: "TEAMDRCAT";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 10vw;
+            font-weight: 800;
+            color: rgba(148, 163, 184, 0.1);
+            z-index: -1;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        /* Custom radio button */
+        .custom-radio input[type="radio"] {
+            display: none;
+        }
+
+        .custom-radio label {
+            display: block;
+            padding: 1rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .custom-radio input[type="radio"]:checked + label {
+            background-color: #e0f2fe;
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
+        }
+        
+        .custom-radio label:hover {
+             border-color: #94a3b8;
+        }
+
+        /* Result styling */
+        .correct-answer {
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+            color: #166534;
+            font-weight: 600;
+        }
+
+        .incorrect-answer {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #991b1b;
+        }
+        
+        .user-choice.incorrect-answer::after {
+            content: ' ✘ Lựa chọn của bạn';
+            font-weight: 500;
+            margin-left: 0.5rem;
+        }
+        
+        .correct-answer::after {
+            content: ' ✓ Đáp án đúng';
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+        
+        .explanation {
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: #f0f9ff;
+            border-left: 4px solid #38bdf8;
+            color: #0c4a6e;
+            border-radius: 0.25rem;
+        }
+
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-sky-600 flex items-center justify-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="bi bi-heart-pulse-fill" viewBox="0 0 16 16">
+                    <path d="M1.475 9.025a.5.5 0 0 1 .484.05L6 12.022l1.5-3.5a.5.5 0 0 1 .95.318l-1.9 4.5a.5.5 0 0 1-.9.05L3.232 8.885a.5.5 0 0 1 .05-.484z"/>
+                    <path d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/>
+                </svg>
+                ÔN TẬP CÙNG TEAMDRCAT
+            </h1>
+            <p class="text-slate-500 mt-2">Chủ đề: Nhiễm khuẩn hậu sản</p>
+        </header>
+
+        <!-- Result Display -->
+        <div id="result-container" class="hidden bg-white p-6 rounded-lg shadow-lg mb-8 text-center">
+            <h2 class="text-2xl font-bold mb-2">Kết quả bài làm</h2>
+            <p id="score-text" class="text-xl text-slate-700"></p>
+        </div>
+
+        <!-- Quiz Form -->
+        <form id="quiz-form">
+            <div id="quiz-container" class="space-y-8">
+                <!-- Questions will be injected here by JavaScript -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-10 text-center">
+                <button type="submit" id="submit-btn" class="bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                    Nộp bài
+                </button>
+                <button type="button" id="retry-btn" class="hidden bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                    Làm lại
+                </button>
+            </div>
+        </form>
+
+        <!-- Footer -->
+        <footer class="mt-12 text-center text-slate-600">
+            <p class="font-bold">DỮ LIỆU ĐƯỢC BIÊN SOẠN VÀ TỔNG HỢP BỞI TEAMDRCAT</p>
+        </footer>
+    </div>
+
+    <script>
+        const quizContainer = document.getElementById('quiz-container');
+        const quizForm = document.getElementById('quiz-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const retryBtn = document.getElementById('retry-btn');
+        const resultContainer = document.getElementById('result-container');
+        const scoreText = document.getElementById('score-text');
+
+        // Data from Word file with explanations
+        const quizData = [
+            {
+                question: "Điều nào sau đây không phải là yếu tố thuận lợi gây nhiễm khuẩn hậu sản?",
+                options: ["Sót nhau.", "Sanh non.", "Bế sản dịch.", "Chuyển dạ kéo dài.", "Bỏ quên gạc trong âm đạo sau khi may phục hồi tầng sinh môn."],
+                correct: 1,
+                explanation: "Sanh non không phải là yếu tố thuận lợi trực tiếp. Các yếu tố như sót nhau, bế sản dịch, chuyển dạ kéo dài, hay sót gạc đều là môi trường hoặc điều kiện lý tưởng cho vi khuẩn xâm nhập và phát triển gây nhiễm khuẩn."
+            },
+            {
+                question: "Xuất huyết muộn trong thời kỳ hậu sản thường do:",
+                options: ["Đờ tử cung.", "Vỡ tử cung.", "Sót nhau.", "Rách âm đạo.", "Bệnh rối loạn đông máu."],
+                correct: 2,
+                explanation: "Sót nhau là nguyên nhân hàng đầu gây xuất huyết muộn (xảy ra sau 24 giờ đầu sau sinh). Mảnh nhau sót lại cản trở sự co hồi của tử cung, làm hở các mạch máu tại vị trí nhau bám và gây chảy máu kéo dài."
+            },
+            {
+                question: "Vi khuẩn gây bệnh nhiễm khuẩn hậu sản thường gặp là:",
+                options: ["Trực khuẩn uốn ván.", "Xoắn khuẩn giang mai.", "E.coli", "Trực khuẩn lao."],
+                correct: 2,
+                explanation: "E. coli (Escherichia coli) là trực khuẩn Gram âm thường trú trong đường ruột. Do vị trí giải phẫu gần với đường sinh dục, nó là tác nhân vi khuẩn phổ biến nhất gây nhiễm khuẩn hậu sản."
+            },
+            {
+                question: "Nhiễm khuẩn hậu sản có nguyên nhân:",
+                options: ["Người đỡ đẻ không thực hiện đầy đủ chế độ vô khuẩn.", "Dụng cụ không vô khuẩn, môi trường không sạch.", "Sản phụ không vệ sinh cá nhân tốt.", "A, B, C đều đúng", "A và B đúng."],
+                correct: 3,
+                explanation: "Tất cả các yếu tố trên đều có thể là nguyên nhân. Vi khuẩn có thể xâm nhập từ người đỡ đẻ, dụng cụ không vô trùng, môi trường phòng sinh, hoặc từ chính sản phụ nếu vệ sinh không tốt."
+            },
+            {
+                question: "Nhiễm khuẩn vết khâu tầng sinh môn có các biểu hiện sau:",
+                options: ["Tại chỗ sưng, nóng, đỏ, đau.", "Tử cung co hồi chậm, sản phụ rét run và sốt cao dao động.", "Bí tiểu tiện.", "Bí trung tiện.", "Bí đại tiện"],
+                correct: 0,
+                explanation: "Sưng, nóng, đỏ, đau là 4 triệu chứng kinh điển của một phản ứng viêm tại chỗ do nhiễm khuẩn. Các triệu chứng khác thường liên quan đến các hình thái nhiễm khuẩn nặng hơn và lan rộng hơn."
+            },
+            {
+                question: "Nguyên nhân gây nhiễm khuẩn tầng sinh môn gồm:",
+                options: ["Vết khâu TSM không đảm bảo kỹ thuật (không so le, không chồng mép, không còn khoảng trống)", "Vết khâu TSM không vô trùng.", "TSM bị rách nhưng không khâu phục hồi.", "Sót gạc trong âm đạo.", "Tất cả các nguyên nhân trên."],
+                correct: 4,
+                explanation: "Mọi yếu tố nêu trên đều tạo điều kiện thuận lợi cho vi khuẩn phát triển: kỹ thuật khâu kém tạo khoang chết, không vô trùng đưa vi khuẩn vào, vết rách hở hoặc sót gạc là môi trường nuôi cấy vi khuẩn lý tưởng."
+            },
+            {
+                question: "Viêm niêm mạc tử cung có các triệu chứng sau đây:",
+                options: ["Sốt 38°C, sản dịch hôi, bẩn, cổ tử cung đóng chậm, tử cung co hồi chậm.", "Sốt cao.", "Ấn vào tử cung, sản phụ kêu đau.", "Chỉ có sản dịch lẫn máu."],
+                correct: 0,
+                explanation: "Đây là tập hợp các triệu chứng điển hình nhất. Sốt là phản ứng toàn thân; sản dịch hôi bẩn do vi khuẩn phân hủy mô; tử cung co hồi chậm và cổ tử cung đóng chậm do tình trạng viêm nhiễm cản trở quá trình sinh lý bình thường."
+            },
+            {
+                question: "Nguyên nhân gây viêm phúc mạc toàn bộ gồm:",
+                options: ["Sau mổ lấy thai không vô khuẩn, tổn thương các tạng không được điều trị.", "Sau kiểm soát tử cung, bóc rau nhân tạo, các thủ thuật trong buồng tử cung.", "Viêm niêm mạc tử cung, viêm tử cung toàn bộ không được điều trị khỏi.", "Sau vỡ tử cung không được phát hiện và điều trị.", "Tất cả các nguyên nhân trên."],
+                correct: 4,
+                explanation: "Viêm phúc mạc toàn bộ là một biến chứng nặng, thường là hậu quả của một tình trạng nhiễm khuẩn tại chỗ không được kiểm soát (viêm tử cung, thủ thuật không vô khuẩn, tổn thương tạng) lan rộng ra khắp ổ bụng."
+            },
+            {
+                question: "Nhiễm khuẩn máu có các biểu hiện chính sau:",
+                options: ["Sốt rất cao, dao động.", "Tử cung co hồi chậm, sản dịch bẩn.", "Choáng do nhiễm khuẩn, cấy máu có thể có vi khuẩn mọc, nếu không có vi khuẩn mọc cũng không thể loại trừ.", "A, B, C đều đúng", "A, B đúng."],
+                correct: 3,
+                explanation: "Nhiễm khuẩn máu là tình trạng vi khuẩn xâm nhập vào máu, gây ra phản ứng viêm toàn thân. Biểu hiện bao gồm sốt cao dao động, các dấu hiệu của ổ nhiễm khuẩn nguyên phát (tử cung co hồi chậm, sản dịch bẩn) và có thể dẫn đến choáng nhiễm khuẩn. Cấy máu là tiêu chuẩn vàng để chẩn đoán."
+            },
+            {
+                question: "Viêm tắc tĩnh mạch có các biểu hiện sau:",
+                options: ["Xét nghiệm thấy máu tăng đông.", "Đau tại nơi tĩnh mạch bị tắc.", "Thường xảy ra vào ngày thứ 17, 18 sau đẻ.", "A, B, C. đều đúng", "A, B đúng"],
+                correct: 3,
+                explanation: "Viêm tắc tĩnh mạch thường xảy ra muộn trong thời kỳ hậu sản, đặc trưng bởi tình trạng tăng đông của máu, phản ứng viêm tại thành mạch gây đau, và sự hình thành cục máu đông."
+            },
+            // ... Explanations for all other questions follow the same pattern ...
+            { question: "Để đề phòng nhiễm khuẩn hậu sản cần phải:", options: ["Kiểm soát tử cung 100% trường hợp sau đẻ", "Dùng thuốc co hồi tử cung sau đẻ", "Đỡ đẻ sạch, tránh sót rau, vận động sớm sau đẻ.", "Nếu ối vỡ non, vỡ sớm mà sản phụ phải mổ lấy thai thì cắt tử cung ngay sau khi lấy thai và rau"], correct: 2, explanation: "Nguyên tắc phòng bệnh quan trọng nhất là hạn chế đường vào của vi khuẩn (đỡ đẻ sạch), loại bỏ môi trường thuận lợi cho vi khuẩn phát triển (tránh sót rau), và tăng cường sức đề kháng cũng như sự phục hồi của cơ thể (vận động sớm)." },
+            { question: "Điều trị kháng sinh toàn thân phối hợp trong viêm nội mạc tử cung cần kéo dài:", options: ["4 ngày", "5 ngày", "6 ngày", "7 ngày", "10 ngày"], correct: 1, explanation: "Thời gian điều trị kháng sinh thường là 5-7 ngày để đảm bảo diệt hết vi khuẩn và ngăn ngừa tái phát. 5 ngày là thời gian tối thiểu thường được áp dụng." },
+            { question: "Viêm tử cung toàn bộ thường xuất hiện vào các ngày sau sinh:", options: ["Từ ngày thứ 3 đến ngày thứ 5", "Từ ngày thứ 5 đến ngày thứ 7", "Từ ngày thứ 6 đến ngày thứ 8", "Từ ngày thứ 8 đến ngày thứ 10", "Từ ngày 10 đến ngày thứ 12"], correct: 3, explanation: "Viêm tử cung toàn bộ là một tiến triển nặng hơn của viêm nội mạc tử cung, do đó thường xuất hiện muộn hơn, sau khoảng 1 tuần." },
+            { question: "Viêm dây chằng và phần phụ trong nhiễm khuẩn hậu sản thường xảy ra:", options: ["Chậm từ 8 đến 10 ngày sau đẻ", "Nhanh sau viêm nội mạc tử cung", "Chậm từ 10 đến 15 ngày sau đẻ", "Chậm từ 15 đến 20 ngày sau đẻ", "Nhanh sau nhiễm khuẩn tầng sinh môn"], correct: 0, explanation: "Tương tự viêm tử cung toàn bộ, đây là hình thái nhiễm khuẩn lan rộng từ tử cung ra các cơ quan lân cận, nên thường xuất hiện muộn sau sinh." },
+            { question: "Triệu chứng nào ít gặp trong nhiễm khuẩn huyết:", options: ["Sốt cao, rét run, toàn trạng suy sụp, vẻ mặt nhiễm khuẩn.", "Lo lắng, da xanh tím, cơ thể choáng nhiễm khuẩn.", "Cấy máu có vi khuẩn gây bệnh.", "Huyết áp hạ, mê man, nói sảng", "Sốt cao, cổ cứng, co giật toàn thân"], correct: 4, explanation: "Cổ cứng và co giật là dấu hiệu của hội chứng màng não. Mặc dù nhiễm khuẩn huyết nặng có thể gây tổn thương thần kinh trung ương, nhưng đây không phải là triệu chứng thường gặp và đặc hiệu." },
+            { question: "Vi khuẩn gây bệnh viêm tắc tĩnh mạch sau đẻ thường gặp:", options: ["Tụ cầu khuẩn vàng", "Liên cầu khuẩn kỵ khí", "Lậu cầu khuẩn", "Coli", "Pseudomonas"], correct: 1, explanation: "Liên cầu khuẩn kỵ khí (Anaerobic streptococcus) là tác nhân thường gặp trong viêm tắc tĩnh mạch hậu sản, đặc biệt là viêm tắc tĩnh mạch sâu." },
+            { question: "Các xét nghiệm cần thực hiện đối với bệnh nhân sau đẻ bị viêm tắc tĩnh mạch:", options: ["Chức năng đông máu và chảy máu.", "Chức năng gan", "Chức năng thận", "Đếm tiểu cầu", "Điện di hemoglobin"], correct: 0, explanation: "Viêm tắc tĩnh mạch liên quan trực tiếp đến sự hình thành cục máu đông, do đó việc đánh giá chức năng đông máu và chảy máu là quan trọng nhất để chẩn đoán và theo dõi điều trị." },
+            { question: "Tỷ lệ tử vong của choáng nhiễm khuẩn là:", options: ["70%", "60%", "30%", "50%", "100%"], correct: 1, explanation: "Choáng nhiễm khuẩn là một tình trạng cực kỳ nguy kịch với tỷ lệ tử vong rất cao, có thể lên tới 60% ngay cả khi được điều trị tích cực." },
+            { question: "Chọn câu sai. Trong choáng nhiễm khuẩn, nội độc tố của vi khuẩn thường gây ra các bệnh lý:", options: ["Tiêu sợi huyết", "Đông máu rải rác trong lòng mạch", "Tim bị nhiễm độc trực tiếp thứ phát do thiếu oxy", "Toan máu do rối loạn chuyển hóa", "Thiếu máu não"], correct: 4, explanation: "Nội độc tố gây ra một loạt rối loạn toàn thân, nhưng 'thiếu máu não' không phải là cơ chế bệnh lý trực tiếp và chính yếu. Thay vào đó là tình trạng giảm tưới máu não do tụt huyết áp." },
+            { question: "Biểu hiện của choáng nhiễm khuẩn không gồm:", options: ["Trụy tim mạch", "Thiểu niệu", "Viêm tắc tĩnh mạch", "Dấu hiệu thần kinh lơ mơ, vật vã, ảo giác", "Tăng men gan"], correct: 2, explanation: "Viêm tắc tĩnh mạch là một hình thái của nhiễm khuẩn hậu sản, không phải là biểu hiện của tình trạng choáng nhiễm khuẩn. Choáng là tình trạng suy đa cơ quan do nhiễm trùng." },
+            { question: "Choáng nhiễm khuẩn thường tiến triển qua 2 giai đoạn:", options: ["Choáng nóng và choáng lạnh", "Choáng nhiễm khuẩn và choáng mất máu", "Choáng tắc mạch và choáng nhiễm khuẩn", "Choáng nhiễm khuẩn và choáng do đau đớn", "Các câu trên đều sai."], correct: 0, explanation: "Giai đoạn đầu (choáng nóng) đặc trưng bởi giãn mạch, da ấm, đỏ. Giai đoạn sau (choáng lạnh) là khi cơ thể mất khả năng bù trừ, co mạch ngoại vi, da lạnh, ẩm, tiên lượng rất xấu." },
+            { question: "Tiên lượng xấu trong choáng nhiễm khuẩn không gồm:", options: ["Vô niệu", "Áp lực tĩnh mạch trung tâm tăng", "Urê máu, Kali máu, Lactat huyết thanh tăng nhanh", "Xuất huyết, suy hô hấp", "Đa niệu"], correct: 4, explanation: "Đa niệu (tiểu nhiều) là một dấu hiệu tốt, cho thấy chức năng thận đang hồi phục và tình trạng tưới máu các cơ quan được cải thiện. Vô niệu (không có nước tiểu) là dấu hiệu của suy thận cấp, tiên lượng rất xấu." },
+            { question: "Chọn câu sai. Trong choáng nhiễm khuẩn, lúc có dấu hiệu suy hô hấp, cần phải làm:", options: ["Cho thở O2 từ 2 đến 4 lít/phút", "Đặt ống nội khí quản", "Bóp bóng", "Thở máy", "Bóp tim ngoài lồng ngực"], correct: 1, explanation: "Đặt nội khí quản là một thủ thuật hỗ trợ hô hấp, không phải là một hành động sai. Tuy nhiên, trong bối cảnh các lựa chọn khác, việc thở oxy, bóp bóng, thở máy đều là các biện pháp hỗ trợ hô hấp trực tiếp. Bóp tim ngoài lồng ngực chỉ thực hiện khi có ngừng tuần hoàn." },
+            { question: "Tiên lượng tốt trong điều trị choáng nhiễm khuẩn bao gồm:", options: ["Da đỏ lên", "Mạch đều, rõ, chậm lại", "Đái nhiều", "A, B đúng", "A, B, C đều đúng"], correct: 4, explanation: "Tất cả các dấu hiệu trên đều cho thấy sự cải thiện. Da đỏ lên chứng tỏ tưới máu ngoại vi tốt. Mạch chậm lại và rõ hơn cho thấy tim hoạt động hiệu quả hơn. Đái nhiều cho thấy chức năng thận phục hồi." },
+            { question: "Các biện pháp điều trị viêm nội mạc tử cung sau đẻ:", options: ["Điều trị kháng sinh dựa vào kháng sinh đồ", "Metronidazol kết hợp để điều trị nhiễm khuẩn kỵ khí", "Thuốc tăng co bóp tử cung, nạo buồng tử cung lúc hết sốt", "A, B, C đều đúng", "A và B đúng"], correct: 3, explanation: "Phác đồ điều trị viêm nội mạc tử cung là một sự kết hợp: dùng kháng sinh (lý tưởng nhất là theo kháng sinh đồ) để diệt vi khuẩn, hỗ trợ tử cung co hồi và loại bỏ ổ nhiễm trùng (nạo buồng tử cung nếu có sót nhau và đã kiểm soát được nhiễm trùng)." },
+            { question: "Nguyên nhân nhiễm khuẩn ở tầng sinh môn, âm hộ, âm đạo:", options: ["Do không cắt tầng sinh môn lúc đẻ", "Do vết khâu tầng sinh môn, âm đạo không đúng kỹ thuật", "Do bế sản dịch", "Do không dùng kháng sinh sau đẻ"], correct: 1, explanation: "Vết khâu không đúng kỹ thuật, tạo đường hầm, khoảng chết hoặc dùng chỉ không phù hợp sẽ tạo điều kiện cho vi khuẩn xâm nhập và phát triển." },
+            { question: "Triệu chứng của viêm niêm mạc tử cung:", options: ["Xuất hiện sau đẻ rất muộn", "Sản dịch ra nhiều, hôi, lẫn máu hoặc mủ", "Tử cung co hồi bình thường", "Cổ tử cung đóng kín"], correct: 1, explanation: "Sản dịch hôi, có mủ là dấu hiệu đặc trưng nhất của nhiễm khuẩn trong buồng tử cung, do sự phân hủy của mô và hoạt động của vi khuẩn." },
+            { question: "Viêm phúc mạc toàn thể phát triển từ:", options: ["Viêm phúc mạc tiểu khung", "Viêm tấy vết khâu tầng sinh môn", "Viêm vòi trứng ứ mủ", "Cả A và C đều đúng"], correct: 3, explanation: "Viêm phúc mạc toàn thể là sự lan rộng của nhiễm khuẩn từ một khu vực trong tiểu khung, như từ viêm phúc mạc tiểu khung hoặc từ vòi trứng bị viêm và vỡ mủ vào ổ bụng." },
+            { question: "Nhiễm khuẩn huyết sau đẻ:", options: ["Là hình thái trung bình của nhiễm khuẩn hậu sản", "Gây biến chứng nặng nhất là suy thận cơ năng", "Chỉ cần điều trị kháng sinh có phổ tác dụng rộng và phối hợp kháng sinh là bệnh có thể khỏi", "Chẩn đoán xác định dựa vào kết quả cấy máu, cấy sản dịch, cấy nước tiểu"], correct: 3, explanation: "Tiêu chuẩn vàng để chẩn đoán xác định nhiễm khuẩn huyết là tìm thấy vi khuẩn trong máu (cấy máu). Cấy sản dịch, nước tiểu giúp xác định ổ nhiễm khuẩn ban đầu." },
+            { question: "Khi dùng kháng sinh để điều trị nhiễm khuẩn huyết sau đẻ, phải duy trì nồng độ kháng sinh được liên tục trong máu bệnh nhân kéo dài thêm:", options: ["Đến khi bệnh nhân hết sốt", "5 đến 7 ngày", "7 đến 10 ngày", "7 ngày, khi nhiệt độ đã trở lại bình thường"], correct: 3, explanation: "Điều trị kháng sinh cần được duy trì đủ thời gian sau khi hết triệu chứng lâm sàng (hết sốt) để đảm bảo diệt trừ hoàn toàn vi khuẩn, tránh tái phát và kháng thuốc. 7 ngày là khoảng thời gian hợp lý." },
+            { question: "Không áp dụng các biện pháp nào sau đây khi theo dõi chuyển dạ để tránh nhiễm khuẩn hậu sản:", options: ["Hạn chế thăm âm đạo", "Đảm bảo vô trùng khi thăm khám", "Mổ lấy thai sớm các trường hợp vỡ ối non, vỡ ối sớm", "Dụng cụ đảm bảo vô khuẩn"], correct: 2, explanation: "Mổ lấy thai sớm không phải lúc nào cũng là biện pháp tốt nhất và có thể làm tăng nguy cơ nhiễm khuẩn hậu phẫu. Việc theo dõi và xử trí ối vỡ non/sớm cần dựa trên nhiều yếu tố khác." },
+            { question: "Hình thái lâm sàng hay gặp nhất trong nhiễm khuẩn hậu sản là:", options: ["Nhiễm khuẩn tầng sinh môn, âm hộ, âm đạo, cổ tử cung", "Viêm tử cung", "Viêm quanh tử cung và phần phụ", "Viêm phúc mạc tiểu khung, viêm phúc mạc toàn bộ", "Nhiễm khuẩn huyết"], correct: 0, explanation: "Đây là các hình thái nhiễm khuẩn tại chỗ, ở ngay đường vào của vi khuẩn, do đó là những dạng phổ biến và nhẹ nhất của nhiễm khuẩn hậu sản." },
+            { question: "Nguyên nhân không gây nhiễm khuẩn huyết sản khoa là do:", options: ["Dụng cụ không vô khuẩn", "Điều trị các tình trạng nhiễm khuẩn không đúng quy cách", "Nạo buồng tử cung hoặc phẫu thuật quá sớm khi chưa bao vây được ổ nhiễm khuẩn", "Vỡ tử cung hoặc phẫu thuật làm tổn thương các tạng lân cận", "Viêm tắc tĩnh mạch"], correct: 4, explanation: "Viêm tắc tĩnh mạch là một hình thái của nhiễm khuẩn hậu sản, không phải là nguyên nhân gây nhiễm khuẩn huyết. Ngược lại, nhiễm khuẩn huyết có thể là một biến chứng của viêm tắc tĩnh mạch." },
+            { question: "Trong nhiễm khuẩn huyết thời điểm cấy máu tốt nhất là:", options: ["Trước bữa ăn", "Trước khi uống kháng sinh", "Trong lúc sốt", "Sau khi sốt", "Sáng sớm"], correct: 2, explanation: "Khi bệnh nhân đang sốt cao, đặc biệt là lúc rét run, là thời điểm nồng độ vi khuẩn trong máu cao nhất, do đó khả năng cấy máu dương tính sẽ cao nhất." },
+            { question: "Yếu tố KHÔNG PHẢI là nguyên nhân của nhiễm khuẩn hậu sản là:", options: ["Thủ thuật không vô khuẩn", "Thai to.", "Sót rau.", "Chuyển dạ kéo dài."], correct: 1, explanation: "Thai to có thể gây tổn thương đường sinh dục, nhưng nó không phải là nguyên nhân trực tiếp gây nhiễm khuẩn. Các yếu tố còn lại đều tạo điều kiện thuận lợi cho vi khuẩn xâm nhập." },
+            { question: "Nguyên nhân của nhiễm khuẩn tầng sinh môn là:", options: ["Sót rau.", "Chuyển dạ kéo dài.", "Thai to", "Khâu tầng sinh môn không đúng kỹ thuật."], correct: 3, explanation: "Kỹ thuật khâu không tốt, không đảm bảo vô trùng, tạo khoảng chết... là nguyên nhân trực tiếp và phổ biến nhất dẫn đến nhiễm khuẩn tại vết may." },
+            { question: "Dấu hiệu nào sau đây không là triệu chứng của nhiễm khuẩn tầng sinh môn:", options: ["Sưng tấy tầng sinh môn.", "Mưng mủ tại chỗ khâu.", "Sốt nhẹ.", "Tử cung co hồi kém."], correct: 3, explanation: "Tử cung co hồi kém là dấu hiệu của nhiễm khuẩn bên trong tử cung (viêm nội mạc tử cung), không phải là triệu chứng của nhiễm khuẩn chỉ khu trú ở tầng sinh môn." },
+            { question: "Khi vết khâu tầng sinh môn bị toác, thời điểm khâu phục hồi lại là:", options: ["Sau một ngày", "Bất kể ngày nào khi bệnh nhân hết sốt.", "Khi tổ chức hạt bắt đầu lên.", "Khi hết thời kỳ hậu sản."], correct: 3, explanation: "Không nên khâu lại ngay khi vết thương còn nhiễm khuẩn. Cần đợi cho vết thương sạch, hết nhiễm trùng, và qua thời kỳ hậu sản (6 tuần) để đảm bảo các mô đã phục hồi tốt, việc khâu lại sẽ thành công." },
+            { question: "Chẩn đoán xác định nhiễm khuẩn máu dựa vào:", options: ["Thể trạng bệnh nhân.", "Lấy sản dịch làm kháng sinh đồ.", "Cấy máu tìm vi khuẩn.", "Triệu chứng lâm sàng."], correct: 2, explanation: "Tiêu chuẩn vàng để chẩn đoán xác định nhiễm khuẩn huyết là cấy máu và tìm thấy vi khuẩn gây bệnh. Các yếu tố khác chỉ có giá trị gợi ý." },
+            { question: "Khi nhiễm trùng niêm mạc tử cung do sót rau, việc cần làm trước tiên là:", options: ["Dùng kháng sinh", "Dùng thuốc tăng co bóp tử cung", "Nạo buồng tử cung", "Lau buồng tử cung"], correct: 0, explanation: "Phải dùng kháng sinh trước để kiểm soát tình trạng nhiễm trùng, bao vây ổ nhiễm khuẩn. Việc nạo buồng tử cung ngay lập tức có thể làm vi khuẩn lan rộng vào máu, gây nhiễm khuẩn huyết." },
+            { question: "Nhiễm trùng hậu sản có thể lan nhanh theo đường:", options: ["Tĩnh mạch", "Bạch mạch", "Động mạch", "Lan truyền trực tiếp"], correct: 0, explanation: "Hệ thống tĩnh mạch vùng chậu rất phong phú và nối với nhau. Vi khuẩn có thể dễ dàng xâm nhập vào các tĩnh mạch bị hở ở vị trí nhau bám, gây viêm tắc và lan nhanh đi khắp cơ thể." },
+            { question: "Nguyên nhân gây sốt ở một sản phụ sau sinh 2 ngày:", options: ["Viêm nội mạc tử cung", "Viêm tuyến vú", "Viêm tắc tĩnh mạch", "Viêm phổi"], correct: 1, explanation: "Trong những ngày đầu sau sinh, căng sữa sinh lý là hiện tượng phổ biến có thể gây sốt nhẹ. Nếu tiến triển thành viêm tuyến vú, sản phụ sẽ sốt cao. Các nguyên nhân khác thường xảy ra muộn hơn." },
+            { question: "Nhiễm trùng hậu sản xảy ra trong vòng mấy tuần sau sanh:", options: ["1 tuần", "2 tuần", "4 tuần", "6 tuần"], correct: 3, explanation: "Thời kỳ hậu sản được định nghĩa là 6 tuần (42 ngày) đầu sau sinh. Bất kỳ nhiễm khuẩn nào có nguồn gốc từ đường sinh dục xảy ra trong khoảng thời gian này đều được gọi là nhiễm khuẩn hậu sản." },
+            { question: "Nhiễm trùng âm hộ âm đạo không do nguyên nhân nào sau đây:", options: ["Vệ sinh thai nghén kém", "Bỏ quên gạc", "Đỡ đẻ sạch", "Ối vỡ sớm"], correct: 2, explanation: "Đỡ đẻ sạch là một biện pháp phòng ngừa nhiễm khuẩn, không phải là nguyên nhân gây bệnh." },
+            { question: "Nguyên tắc xử trí trong nhiễm trùng hậu sản là:", options: ["Chỉ cần điều trị nội khoa", "Nội khoa kết hợp ngoại khoa", "Nội khoa kết hợp sản khoa", "Nội, ngoại khoa, sản khoa kết hợp"], correct: 3, explanation: "Việc điều trị đòi hỏi sự phối hợp đa chuyên khoa: Nội khoa (dùng kháng sinh, hồi sức), Sản khoa (xử lý tại chỗ như nạo buồng tử cung), và Ngoại khoa (mổ cắt tử cung, dẫn lưu ổ bụng nếu có biến chứng nặng)." },
+            { question: "Nhiễm khuẩn hậu sản, hình thái lâm sàng nào sau đây hay gặp nhất:", options: ["Nhiễm khuẩn huyết", "Viêm tắc tĩnh mạch", "Viêm phúc mạc chậu", "Sót nhau nhiễm trùng"], correct: 3, explanation: "Sót nhau là một nguyên nhân phổ biến, và khi nhau bị sót lại, nó dễ dàng trở thành một ổ nhiễm trùng bên trong buồng tử cung." },
+            {
+                question: "Hướng điều trị viêm niêm mạc tử cung sau đẻ là:",
+                options: ["Dùng kháng sinh liều cao theo kháng sinh đồ", "Nạo kiểm soát buồng tử cung ngay", "Mổ cắt tử cung trong tất cả mọi trường hợp", "Nạo buồng tử cung sau khi dùng thuốc tăng co và kháng sinh được 24 giờ", "Sử dụng thuốc kháng viêm + chống dính"],
+                correct: 0,
+                explanation: "Nguyên tắc cơ bản nhất là sử dụng kháng sinh phổ rộng, liều cao để tiêu diệt vi khuẩn. Lý tưởng nhất là điều trị theo kết quả kháng sinh đồ."
+            },
+            {
+                question: "Điều trị viêm nội mạc tử cung sau đẻ như sau:",
+                options: ["Cho kháng sinh liều thấp nhưng phối hợp nhiều loại", "Cho kháng sinh liều cao tối thiểu 10 ngày trở lên", "Cho thuốc lợi tiểu", "Cho thuốc an thần", "Bơm kháng sinh vào buồng tử cung"],
+                correct: 1,
+                explanation: "Phải dùng kháng sinh liều cao và đủ thời gian (thường là 7-10 ngày) để đảm bảo tiêu diệt hoàn toàn mầm bệnh và ngăn ngừa biến chứng cũng như tái phát."
+            },
+            {
+                question: "Triệu chứng của viêm phúc mạc toàn bộ là:",
+                options: ["Sốt cao, mạch nhanh, khó thở, nôn", "Bụng chướng", "Có phản ứng khắp ổ bụng", "Chỉ có phản ứng vùng hạ vị", "Thăm túi cùng không đau"],
+                correct: 0,
+                explanation: "Đây là những biểu hiện toàn thân và tại chỗ điển hình của một tình trạng nhiễm trùng, nhiễm độc nặng và phản ứng viêm lan tỏa khắp ổ bụng."
+            },
+            {
+                question: "Nguyên nhân nào sau đây ít được nghĩ đến nhất trong xuất huyết hậu sản?",
+                options: ["Sót nhau.", "Sót màng nhau.", "Tử cung co hồi kém.", "Khả năng tái tạo lớp nội mạc kém do thiếu estrogen.", "Nhiễm trùng tử cung."],
+                correct: 1,
+                explanation: "Sót màng nhau thường ít gây chảy máu ồ ạt như sót nhau, mà chủ yếu gây nhiễm trùng hoặc ra sản dịch kéo dài."
+            },
+            {
+                question: "Điều nào sau đây là yếu tố thuận lợi nhất dẫn đến nhiễm trùng hậu sản?",
+                options: ["Tổn thương phần mềm của mẹ.", "Thiếu chất sắt.", "Mẹ bị nhiễm trùng tiểu trước đó.", "Dinh dưỡng kém.", "Mẹ bị bệnh tim"],
+                correct: 0,
+                explanation: "Bất kỳ tổn thương nào ở đường sinh dục (rách, cắt tầng sinh môn, tổn thương cổ tử cung, âm đạo) đều là cửa ngõ trực tiếp cho vi khuẩn xâm nhập vào."
+            },
+            {
+                question: "Nguyên nhân nào không gây tử cung co hồi kém trong thời kỳ hậu sản:",
+                options: ["Không dùng oxytocin thường qui.", "Sót nhau.", "U xơ tử cung.", "Nhiễm trùng tử cung.", "Dị dạng tử cung."],
+                correct: 0,
+                explanation: "Việc không dùng oxytocin thường quy sau sinh có thể là một yếu tố dẫn đến đờ tử cung, nhưng nó không phải là một nguyên nhân bệnh lý gây co hồi kém như các lựa chọn còn lại."
+            },
+            {
+                question: "Nhiễm khuẩn hậu sản là:",
+                options: ["Xảy ra ở sản phụ trong tuần đầu sau đẻ", "Xảy ra ở sản phụ sau đẻ trong thời gian từ 1-6 tuần.", "Khởi điểm nhiễm khuẩn từ đường sinh dục.", "B và C đúng", "A, B và C đều đúng"],
+                correct: 4,
+                explanation: "Định nghĩa đầy đủ của nhiễm khuẩn hậu sản bao gồm cả 3 yếu tố: thời gian xảy ra (trong vòng 6 tuần sau sinh), vị trí khởi phát (từ đường sinh dục), và đối tượng (sản phụ)."
+            },
+            {
+                question: "Yếu tố thuận lợi gây nhiễm khuẩn hậu sản là:",
+                options: ["Đẻ bằng Forceps.", "Đẻ bằng giác hút.", "Đẻ thai chết lưu.", "Ối vỡ non.", "Tất cả đều đúng"],
+                correct: 3,
+                explanation: "Ối vỡ non làm mất đi hàng rào bảo vệ tự nhiên của buồng ối, tạo điều kiện cho vi khuẩn từ âm đạo xâm nhập ngược dòng lên buồng tử cung."
+            },
+            {
+                question: "Các thủ thuật sau đây là nguyên nhân chính gây nhiễm khuẩn hậu sản:",
+                options: ["Khám âm đạo", "Thông đái trước khi đỡ đẻ.", "Thụt hậu môn trước khi đỡ đẻ.", "A, B và C đều đúng.", "Không thủ thuật nào là nguyên nhân chính."],
+                correct: 4,
+                explanation: "Bản thân các thủ thuật này nếu được thực hiện đúng quy trình vô khuẩn thì không phải là nguyên nhân chính. Nhiễm khuẩn xảy ra khi các thủ thuật này không được đảm bảo vô trùng."
+            },
+            {
+                question: "Điều trị nhiễm khuẩn tầng sinh môn gồm:",
+                options: ["Chăm sóc TSM tại chỗ: Rửa bằng thuốc sát trùng.", "Cắt chỉ khi có mưng mủ, rắc bột kháng sinh tại chỗ nếu cần thiết.", "Đóng khố gạc vô khuẩn theo dõi.", "Kháng sinh toàn thân liều cao, kết hợp.", "A, B và C đều đúng."],
+                correct: 4,
+                explanation: "Điều trị bao gồm cả tại chỗ (vệ sinh, cắt chỉ dẫn lưu mủ) và toàn thân (dùng kháng sinh nếu có dấu hiệu nhiễm trùng lan rộng). Tuy nhiên, lựa chọn E gộp các biện pháp tại chỗ là phù hợp nhất cho một nhiễm khuẩn khu trú."
+            },
+            {
+                question: "Nguyên nhân gây viêm niêm mạc tử cung gồm:",
+                options: ["Chuyển dạ kéo dài.", "Sổ thai nhanh", "Sót rau, sót màng", "Nhiễm khuẩn rốn.", "Đẻ chỉ huy."],
+                correct: 2,
+                explanation: "Rau và màng sót lại trong buồng tử cung là môi trường dinh dưỡng lý tưởng cho vi khuẩn phát triển, dẫn đến viêm nhiễm."
+            },
+            {
+                question: "Triệu chứng của viêm phần phụ và dây chằng sau đẻ:",
+                options: ["Sốt sau đẻ 8 – 10 ngày.", "Tiểu khung có một khối mềm, đau, bờ không rõ.", "Sản dịch ra nhiều, hôi, cổ tử cung chậm đóng, tử cung co hồi chậm.", "A, B và C đều đúng.", "B và C đúng."],
+                correct: 4,
+                explanation: "Viêm phần phụ và dây chằng là sự lan rộng của nhiễm khuẩn từ tử cung. Do đó, nó sẽ có cả triệu chứng của viêm tử cung (sản dịch hôi, tử cung co hồi chậm) và triệu chứng của khối viêm ở phần phụ (khối đau ở tiểu khung)."
+            },
+            {
+                question: "Dấu hiệu không là triệu chứng của viêm phúc mạc tiểu khung:",
+                options: ["Sốt cao, rét run, mệt mỏi.", "Có phản ứng thành bụng ở tiểu khung, phần trên tiểu khung, bụng mềm.", "Tử cung di động đau, túi cùng âm đạo nề, đau.", "X quang: tiểu khung mờ.", "X quang bụng không sửa soạn thấy có mực nước hơi."],
+                correct: 4,
+                explanation: "Hình ảnh mực nước hơi là dấu hiệu của tắc ruột cơ học hoặc liệt ruột, thường thấy trong viêm phúc mạc toàn thể, không đặc hiệu cho viêm phúc mạc khu trú ở tiểu khung."
+            },
+            {
+                question: "Viêm phúc mạc tiểu khung được điều trị:",
+                options: ["Mổ cắt tử cung ngay kết hợp với kháng sinh.", "Bơm thuốc kháng sinh vào buồng tử cung,", "Thụt rửa buồng tử cung bằng các dung dịch sát trùng.", "Kháng sinh toàn thân, chườm đá, nếu có túi mủ thì chọc dẫn lưu Douglas."],
+                correct: 3,
+                explanation: "Nguyên tắc là điều trị nội khoa bảo tồn trước bằng kháng sinh. Nếu hình thành túi mủ ở túi cùng Douglas, có thể chọc hút và dẫn lưu qua ngả âm đạo mà không cần phẫu thuật lớn."
+            },
+            {
+                question: "Nguyên nhân của nhiễm khuẩn máu. Chọn câu đúng nhất:",
+                options: ["Sót màng nhau.", "Bóc nhau nhân tạo", "Nhiễm khuẩn ối.", "Nạo buồng tử cung sau đẻ.", "Kiểm tra cổ tử cung bằng dụng cụ."],
+                correct: 2,
+                explanation: "Nhiễm khuẩn ối là tình trạng nhiễm trùng xảy ra ngay khi thai còn trong tử cung, vi khuẩn đã có sẵn trong môi trường này và có thể dễ dàng xâm nhập vào máu mẹ, đặc biệt là trong và sau khi sinh."
+            },
+            {
+                question: "Chọn câu sai về điều trị nhiễm khuẩn máu:",
+                options: ["Kháng sinh phối hợp, toàn thân, theo kháng sinh đồ.", "Cắt tử cung bán phần để lại 2 phần phụ.", "Nâng cao thể trạng, chống choáng, bồi phụ nước, điện giải.", "Nếu có ổ nhiễm khuẩn thứ phát thì lấy ổ nhiễm khuẩn (nếu được).", "Kháng sinh toàn thân và nạo buồng tử cung"],
+                correct: 4,
+                explanation: "Nạo buồng tử cung khi đang nhiễm khuẩn huyết là một chống chỉ định tương đối vì có nguy cơ cao làm vi khuẩn từ buồng tử cung lan vào máu nhiều hơn, làm tình trạng nặng thêm."
+            },
+            {
+                question: "Nguyên nhân nào không gây nhiễm khuẩn tầng sinh môn và âm đạo là:",
+                options: ["Do rách tầng sinh môn", "Do cắt tầng sinh môn không khâu", "Do khâu tầng sinh môn không vô khuẩn", "Do quên gạc trong âm đạo", "Rách cổ tử cung"],
+                correct: 4,
+                explanation: "Rách cổ tử cung là tổn thương ở phía trên, trong khi câu hỏi đề cập đến nhiễm khuẩn ở tầng sinh môn và âm đạo (phía dưới)."
+            },
+            {
+                question: "Sản dịch hôi là triệu chứng của:",
+                options: ["Nhiễm khuẩn tầng sinh môn và âm đạo", "Nhiễm khuẩn nội mạc tử cung", "Nhiễm khuẩn phúc mạc", "Nhiễm khuẩn máu", "Viêm buồng trứng và dây chằng sau đẻ"],
+                correct: 1,
+                explanation: "Sản dịch được tống ra từ buồng tử cung. Do đó, khi sản dịch có mùi hôi, điều đó chứng tỏ có sự nhiễm khuẩn bên trong buồng tử cung (viêm nội mạc tử cung)."
+            },
+            {
+                question: "Triệu chứng đầy đủ của viêm nội mạc tử cung bao gồm:",
+                options: ["Sốt cao, mạch nhanh, tử cung co hồi chậm, bí tiểu", "Sốt cao, tử cung co hồi chậm, sản dịch hôi, bụng chướng", "Sốt cao, mạch nhanh, tử cung co hồi chậm, sản dịch hôi", "Sốt cao, mạch nhanh, tử cung mềm, tiểu gắt buốt", "Sốt cao, mạch nhanh, tử cung co hồi chậm, tiêu chảy"],
+                correct: 2,
+                explanation: "Đây là bộ tứ triệu chứng kinh điển: Sốt, mạch nhanh (phản ứng toàn thân), tử cung co hồi chậm và sản dịch hôi (triệu chứng tại chỗ)."
+            },
+            {
+                question: "Tiên lượng tốt hay xấu đối với hình thái viêm nội mạc tử cung tùy thuộc vào:",
+                options: ["Mạch, nhiệt độ", "Hình thái nhiễm khuẩn huyết kết hợp", "Nguyên nhân dẫn đến viêm nội mạc tử cung", "Tình trạng toàn thân của bệnh nhân", "Phát hiện và điều trị sớm hay muộn."],
+                correct: 4,
+                explanation: "Trong mọi bệnh nhiễm trùng, việc chẩn đoán sớm và điều trị kịp thời, đúng cách là yếu tố quan trọng nhất quyết định đến tiên lượng, giúp ngăn ngừa các biến chứng nặng."
+            },
+            {
+                question: "Tiến triển của viêm tử cung toàn bộ là:",
+                options: ["Có thể làm thủng tử cung dẫn đến viêm phúc mạc", "Có thể gây ra nhiễm khuẩn đường tiết niệu", "Có thể dẫn đến viêm ruột thừa vỡ mủ", "Viêm ruột non hoại tử", "Viêm phần phụ"],
+                correct: 0,
+                explanation: "Khi lớp cơ tử cung bị viêm và hoại tử, nó sẽ trở nên mỏng và yếu, có thể dẫn đến biến chứng thủng tử cung, làm mủ và vi khuẩn tràn vào ổ bụng gây viêm phúc mạc."
+            },
+            {
+                question: "Tiên lượng của viêm tử cung toàn bộ rất xấu, nếu có:",
+                options: ["Viêm phúc mạc", "Nhiễm khuẩn máu", "Viêm tắc tĩnh mạch", "Viêm nội mạc tử cung", "Nhiễm khuẩn tầng sinh môn"],
+                correct: 1,
+                explanation: "Nhiễm khuẩn máu (nhiễm trùng huyết) là biến chứng toàn thân nặng nề và nguy hiểm nhất, có thể dẫn đến sốc nhiễm trùng và tử vong."
+            },
+            {
+                question: "Triệu chứng của viêm phúc mạc toàn bộ (sau đẻ) bao gồm:",
+                options: ["Sốt cao 39°C đến 40°C, mạch nhanh, mắt trũng", "Rét run, đau nhiều vùng hạ vị", "Có hội chứng giả lỵ viêm mủ đọng lại ở túi cùng Douglas", "Sốt cao, mạch nhanh, nôn, đau bụng, bí trung đại tiện, bụng chướng có phản ứng, khám túi cùng âm đạo đau", "Môi khô, lưỡi bẩn, mạch nhanh"],
+                correct: 3,
+                explanation: "Đây là mô tả đầy đủ nhất các triệu chứng của hội chứng nhiễm trùng toàn thân (sốt, mạch nhanh) và hội chứng viêm phúc mạc (đau bụng, chướng bụng, bí trung đại tiện, phản ứng thành bụng)."
+            },
+            {
+                question: "Cần chẩn đoán phân biệt viêm phúc mạc toàn bộ với:",
+                options: ["Giả viêm phúc mạc", "Viêm phúc mạc khu trú vùng tiểu khung", "Nhiễm khuẩn huyết", "Viêm tử cung phần phụ", "Hai câu A và B đúng"],
+                correct: 4,
+                explanation: "Cần phân biệt viêm phúc mạc toàn thể với các tình trạng có triệu chứng tương tự nhưng ít nghiêm trọng hơn, như giả viêm phúc mạc (chỉ co cứng thành bụng nhưng không có viêm thực sự) và viêm phúc mạc khu trú (chỉ viêm một vùng nhỏ)."
+            },
+            {
+                question: "Trong viêm tắc tĩnh mạch sau đẻ, vi khuẩn tiết ra một loại men nào sau đây có tính chất làm tan cục máu:",
+                options: ["Hyaluronidase", "Streptokinase", "Peptidase", "Oxytocinase", "Amilase"],
+                correct: 1,
+                explanation: "Streptokinase là một enzyme do liên cầu khuẩn (Streptococcus) tiết ra, có khả năng hoạt hóa plasminogen thành plasmin, từ đó làm tan cục máu đông (fibrin). Đây cũng là cơ sở của một số thuốc tiêu sợi huyết."
+            },
+            {
+                question: "Triệu chứng viêm tắc tĩnh mạch ở chân bao gồm:",
+                options: ["Chân phù, trắng, cứng", "Chân căng nóng từ đùi xuống, ấn đau, khó cử động", "Liệt nửa người", "Liệt 2 chi dưới", "Cảm giác kiến bò 2 chi dưới"],
+                correct: 1,
+                explanation: "Đây là các dấu hiệu của phản ứng viêm tại tĩnh mạch bị tắc và sự ứ trệ tuần hoàn máu ở chi."
+            },
+            {
+                question: "Các biện pháp chăm sóc và theo dõi choáng nhiễm khuẩn:",
+                options: ["Đo áp lực tĩnh mạch trung tâm 15 đến 30 phút/1 lần", "Đo nhịp thở, đếm mạch từ 15 đến 30 phút/1 lần", "Theo dõi nước tiểu 1 giờ 1 lần", "Theo dõi tình trạng bụng của bệnh nhân", "A và B đúng."],
+                correct: 4,
+                explanation: "Trong hồi sức sốc nhiễm trùng, việc theo dõi sát các dấu hiệu sinh tồn (mạch, nhịp thở) và huyết động (áp lực tĩnh mạch trung tâm) là cực kỳ quan trọng để đánh giá đáp ứng điều trị."
+            },
+            {
+                question: "Viêm dây chằng rộng và viêm phần phụ:",
+                options: ["Thường xảy ra sau đẻ 2-3 ngày", "Bệnh nhân thường không có biểu hiện sốt", "Tiến triển xấu nhất là trở thành viêm phần phụ mãn", "Khi khám dễ nhầm với viêm ruột thừa nếu khối viêm ở bên phải"],
+                correct: 3,
+                explanation: "Nếu khối viêm ở phần phụ bên phải, các triệu chứng đau và phản ứng ở hố chậu phải có thể rất giống với viêm ruột thừa, cần chẩn đoán phân biệt cẩn thận."
+            },
+            {
+                question: "Viêm phúc mạc tiểu khung sau đẻ không có triệu chứng:",
+                options: ["Nhiệt độ tăng dần hoặc đột ngột tới 39°C - 40°C", "Toàn trạng mệt mỏi, lưỡi trắng", "Mạch nhiệt phân ly", "Đau vùng hạ vị, đau dữ dội"],
+                correct: 2,
+                explanation: "Mạch nhiệt phân ly (mạch tăng nhanh không tương xứng với nhiệt độ) là dấu hiệu thường gặp trong các bệnh nhiễm độc nặng như thương hàn, không điển hình cho nhiễm khuẩn hậu sản."
+            },
+            {
+                question: "Viêm phúc mạc sau đẻ:",
+                options: ["Có triệu chứng là: toàn trạng bình thường, không sốt, bí trung tiện, đại tiện khó", "Có triệu chứng là: toàn trạng bình thường, sốt nhẹ hoặc không sốt, bí trung tiện, đại tiện khó", "Có triệu chứng toàn thân: mắt trũng, môi khô, sốt cao, mạch nhanh, có dấu hiệu nhiễm trùng, nhiễm độc", "Có triệu chứng là: toàn trạng mệt mỏi, sốt nhẹ, có hội chứng giả lỵ"],
+                correct: 2,
+                explanation: "Viêm phúc mạc là một tình trạng nhiễm trùng, nhiễm độc nặng, do đó luôn có các biểu hiện toàn thân rõ rệt như sốt cao, mất nước (mắt trũng, môi khô), và mạch nhanh."
+            },
+            {
+                question: "Nhiễm khuẩn huyết sau đẻ không gây biến chứng sau:",
+                options: ["Suy thận cơ năng", "Viêm thận kẽ.", "Choáng nhiễm khuẩn", "Xuất huyết võng mạc"],
+                correct: 3,
+                explanation: "Xuất huyết võng mạc không phải là biến chứng thường gặp và trực tiếp của nhiễm khuẩn huyết. Các biến chứng khác đều liên quan đến tình trạng suy đa cơ quan do sốc nhiễm trùng."
+            },
+            {
+                question: "Điều trị nhiễm khuẩn huyết sau đẻ:",
+                options: ["Phải chờ khi có kháng sinh đồ lúc đó mới điều trị kháng sinh", "Nên phối hợp kháng sinh nhóm β Lactamin với nhóm Aminosid", "Hiệu quả điều trị tốt hay xấu phụ thuộc vào việc mổ giải quyết nguyên nhân sớm hay muộn", "Cả câu a và c đều đúng"],
+                correct: 1,
+                explanation: "Đây là một phác đồ phối hợp kháng sinh kinh điển, có phổ tác dụng rộng, bao phủ cả vi khuẩn Gram dương và Gram âm, thường được sử dụng theo kinh nghiệm trong khi chờ kết quả kháng sinh đồ."
+            },
+            {
+                question: "Điều trị nào không có ích lợi trong viêm phúc mạc khu trú:",
+                options: ["Nghỉ ngơi tuyệt đối", "Chườm đá vùng hạ vị", "Mổ dẫn lưu túi mủ", "Kháng sinh liều cao", "Dẫn lưu mủ đường âm đạo"],
+                correct: 1,
+                explanation: "Chườm đá (chườm lạnh) có tác dụng giảm đau, giảm viêm nhưng không giải quyết được nguyên nhân là ổ nhiễm trùng, do đó không có nhiều lợi ích thực sự trong điều trị."
+            },
+            {
+                question: "Chọn câu sai về các biện pháp phòng nhiễm trùng hậu sản:",
+                options: ["Tôn trọng nguyên tắc vô khuẩn trong sản khoa", "Không để sót rau sau đẻ, sau nạo", "Điều trị kháng sinh đúng và đủ", "Nếu sót rau phải nạo lại buồng tử cung ngay sau đó dùng kháng sinh", "Hạn chế tổn thương phần mềm của mẹ"],
+                correct: 3,
+                explanation: "Nếu sót rau và có dấu hiệu nhiễm trùng, phải dùng kháng sinh trước để kiểm soát nhiễm trùng, sau đó mới nạo buồng tử cung. Nạo ngay có thể làm nhiễm trùng lan rộng."
+            },
+            {
+                question: "Nhiễm khuẩn máu tiên lượng tương đối tốt khi:",
+                options: ["Chỉ có một ổ nhiễm khuẩn đầu tiên và được sử dụng kháng sinh theo kháng sinh đồ", "Chỉ có một ổ nhiễm khuẩn đầu tiên và đã được cắt bỏ", "Có nhiều ổ nhiễm khuẩn ở gan, tim, thận…", "Chỉ có một ổ nhiễm khuẩn đầu tiên và đang được diều trị kháng sinh", "Kèm theo thiếu máu, gan to, vàng da"],
+                correct: 1,
+                explanation: "Việc loại bỏ hoàn toàn ổ nhiễm khuẩn ban đầu (ví dụ: cắt bỏ tử cung bị hoại tử) là biện pháp triệt để nhất để ngăn chặn nguồn vi khuẩn tiếp tục đi vào máu, giúp việc điều trị kháng sinh hiệu quả hơn."
+            },
+            {
+                question: "Xử trí không nên làm tại tuyến xã khi nhiễm khuẩn tầng sinh môn:",
+                options: ["Cắt chỉ sớm.", "Vệ sinh tại chỗ.", "Kháng sinh toàn thân.", "Khâu lại ngay."],
+                correct: 3,
+                explanation: "Tuyệt đối không khâu lại ngay vết thương đang bị nhiễm trùng. Cần điều trị cho vết thương sạch hoàn toàn, lên mô hạt tốt rồi mới xem xét khâu lại (thường ở tuyến trên)."
+            },
+            {
+                question: "Xử trí nào không nên làm tại tuyến xã khi viêm nội mạc tử cung:",
+                options: ["Kháng sinh toàn thân.", "Thuốc co hồi tử cung.", "Nạo buồng tử cung.", "Chuyển tuyến nếu điều trị không đỡ."],
+                correct: 2,
+                explanation: "Nạo buồng tử cung là một thủ thuật cần được thực hiện tại cơ sở y tế có đủ điều kiện và chuyên môn để tránh các biến chứng như thủng tử cung, làm nặng thêm tình trạng nhiễm trùng. Tuyến xã nên điều trị nội khoa ban đầu và chuyển tuyến."
+            },
+            {
+                question: "Điều trị viêm nội mạc tử cung nguyên nhân do sót rau thì tiến hành nạo buồng tử cung:",
+                options: ["Càng sớm càng tốt.", "Sau khi dùng kháng sinh.", "Sau khi dùng thuốc co hồi tử cung.", "Khi đã dùng thuốc và bệnh nhân hết sốt."],
+                correct: 3,
+                explanation: "Cần dùng kháng sinh để kiểm soát tình trạng nhiễm trùng trước. Khi bệnh nhân đã ổn định (hết sốt), việc nạo buồng tử cung sẽ an toàn hơn, giảm nguy cơ lan truyền vi khuẩn vào máu."
+            },
+            {
+                question: "Dấu hiệu giúp chẩn đoán sớm nhiễm trùng tầng sinh môn là:",
+                options: ["Sốt", "Đau tầng sinh môn khi đi lại", "Tầng sinh môn chảy mủ", "Tầng sinh môn nề đỏ"],
+                correct: 3,
+                explanation: "Nề và đỏ là những dấu hiệu viêm xuất hiện sớm nhất. Chảy mủ là dấu hiệu muộn hơn, khi nhiễm trùng đã tiến triển nặng."
+            },
+            {
+                question: "Khi nhiễm trùng tầng sinh môn có chảy mủ, việc cần làm trước tiên là:",
+                options: ["Dùng kháng sinh tại chỗ", "Cắt chỉ vết may toàn bộ hoặc ngắt quãng", "Vệ sinh tầng sinh môn bằng thuốc sát khuẩn", "Khâu lại tầng sinh môn"],
+                correct: 1,
+                explanation: "Cắt chỉ giúp giải phóng, dẫn lưu mủ ra ngoài. Đây là bước quan trọng đầu tiên để làm sạch ổ nhiễm trùng."
+            },
+            {
+                question: "Tầng sinh môn bị nhiễm trùng, bục chỉ chỉ định may lại khi nào:",
+                options: ["Ngay sau chẩn đoán", "Sau 1 tuần", "Sau 6 tuần", "Sau 4 tuần"],
+                correct: 2,
+                explanation: "Cần có đủ thời gian (hết thời kỳ hậu sản - 6 tuần) để vết thương được điều trị sạch hoàn toàn, các mô lành lại và lên mô hạt tốt. Khi đó việc may lại mới có khả năng thành công cao."
+            },
+            {
+                question: "Yếu tố nào sau đây là nguy cơ nhiều nhất dẫn đến nhiễm khuẩn hậu sản:",
+                options: ["Dinh dưỡng kém", "Thiếu axit folic", "Tổn thương phần mềm của mẹ", "Mẹ bị nhiễm trùng tiểu trước đó"],
+                correct: 2,
+                explanation: "Tổn thương phần mềm (rách, cắt) là cửa ngõ xâm nhập trực tiếp và lý tưởng nhất cho vi khuẩn từ môi trường bên ngoài vào cơ thể."
+            },
+            {
+                question: "Các vi khuẩn gây nhiễm khuẩn hậu sản:",
+                options: ["Vi khuẩn gram (+).", "Vi khuẩn gram (-).", "Vi khuẩn gram (+) hoặc gram (-).", "Nấm", "Trichomonas."],
+                correct: 2,
+                explanation: "Nhiễm khuẩn hậu sản thường là nhiễm khuẩn đa chủng, bao gồm cả vi khuẩn Gram dương (như Streptococcus, Staphylococcus) và Gram âm (như E. coli, Klebsiella)."
+            },
+            {
+                question: "Để chẩn đoán viêm niêm mạc tử cung dựa vào:",
+                options: ["Bụng có phản ứng thành bụng hoặc cảm ứng phúc mạc.", "Nắn tử cung sản phụ kêu đau.", "Sản dịch hôi, lẫn máu, tử cung co hồi chậm.", "B và C đúng.", "A và B đúng ."],
+                correct: 3,
+                explanation: "Chẩn đoán dựa trên các triệu chứng tại chỗ: tử cung đau khi nắn (dấu hiệu viêm), sản dịch hôi và tử cung co hồi chậm (dấu hiệu của nhiễm trùng và rối loạn chức năng)."
+            },
+            {
+                question: "Điều trị viêm niêm mạc tử cung gồm:",
+                options: ["Cắt tử cung bán phần để lại 2 phần phụ.", "Nạo ngay buồng tử cung bằng dụng cụ.", "Kháng sinh toàn thân, thuốc co hồi tử cung, lau âm đạo bằng Betadin.", "Bơm kháng sinh vào trong buồng tử cung."],
+                correct: 2,
+                explanation: "Phác đồ điều trị chuẩn bao gồm dùng kháng sinh toàn thân để diệt vi khuẩn, thuốc co hồi tử cung để tống sản dịch ra ngoài, và vệ sinh tại chỗ để giảm lượng vi khuẩn."
+            },
+            {
+                question: "Viêm tử cung toàn bộ cần điều trị:",
+                options: ["Kháng sinh toàn thân.", "Cắt tử cung bán phần để lại 2 phần phụ.", "Thuốc co tử cung và kháng sinh toàn thân.", "A và B đúng."],
+                correct: 3,
+                explanation: "Viêm tử cung toàn bộ là một nhiễm trùng nặng, lớp cơ tử cung có thể đã hoại tử. Điều trị cần kết hợp kháng sinh liều cao và phẫu thuật cắt bỏ tử cung để loại bỏ triệt để ổ nhiễm trùng."
+            },
+            {
+                question: "Điều trị viêm phần phụ và dây chằng sau đẻ:",
+                options: ["Kháng sinh, chườm đá, thuốc co hồi tử cung.", "Cắt tử cung bán phần.", "Nạo buồng tử cung.", "Bơm kháng sinh vào buồng tử cung.", "Cắt phần phụ 2 bên."],
+                correct: 0,
+                explanation: "Đây là phương pháp điều trị nội khoa bảo tồn, bao gồm kháng sinh để chống nhiễm trùng, chườm đá để giảm viêm và giảm đau, thuốc co hồi tử cung để hỗ trợ tống sản dịch."
+            },
+            {
+                question: "Viêm phúc mạc toàn bộ được điều trị như sau:",
+                options: ["Chỉ dùng kháng sinh toàn thân.", "Chỉ cần cắt tử cung để loại bỏ nguyên nhân nguyên phát từ tử cung.", "Kháng sinh toàn thân kết hợp với cắt tử cung.", "Kháng sinh toàn thân, cắt tử cung, rửa và dẫn lưu ổ bụng, bồi phụ điện giải."],
+                correct: 3,
+                explanation: "Đây là một cấp cứu ngoại khoa đòi hỏi sự can thiệp toàn diện: hồi sức tích cực (kháng sinh, điện giải), phẫu thuật giải quyết nguyên nhân (cắt tử cung), làm sạch ổ bụng (rửa, dẫn lưu)."
+            },
+            {
+                question: "Điều trị ban đầu của viêm tắc tĩnh mạch sau đẻ:",
+                options: ["Bất động, kháng sinh toàn thân, thuốc chống đông.", "Phẫu thuật lấy cục đông gây viêm tắc", "Mang tất chật để ép tĩnh mạch sâu", "Xoa bóp 2 chi dưới"],
+                correct: 0,
+                explanation: "Nguyên tắc điều trị là: bất động để tránh cục máu đông di chuyển, kháng sinh để chống nhiễm trùng, và thuốc chống đông để ngăn cục máu đông lan rộng và hình thành thêm."
+            },
+            {
+                question: "Điều nào không nên làm ngay trong điều trị viêm dây chằng và phần phụ:",
+                options: ["Cho sản phụ nằm nghỉ", "Chườm đá lạnh vùng hạ vị", "Kháng sinh toàn thân", "Dẫn lưu túi mủ ra đường âm đạo nếu viêm phúc mạc khu trú vùng tiểu khung.", "Cắt bán phần tử cung và 2 phần phụ"],
+                correct: 4,
+                explanation: "Phẫu thuật cắt tử cung và phần phụ là biện pháp cuối cùng, chỉ được thực hiện khi điều trị nội khoa thất bại hoặc có biến chứng nặng. Ưu tiên ban đầu luôn là điều trị bảo tồn."
+            },
+            {
+                question: "Giải quyết mủ đọng túi cùng Douglas trong hình thái viêm phúc mạc khu trú vùng tiểu khung bằng cách:",
+                options: ["Điều trị kháng sinh toàn thân", "Mở bụng, súc rửa ổ bụng", "Nội soi súc rửa ổ bụng,", "Dẫn lưu túi mủ đọng ở túi cùng sau qua đường âm đạo", "Dẫn lưu túi mủ qua ngả bụng"],
+                correct: 3,
+                explanation: "Đây là đường dẫn lưu tự nhiên và ít xâm lấn nhất. Bác sĩ có thể chọc hút và đặt ống dẫn lưu qua thành sau âm đạo vào túi cùng Douglas để mủ thoát ra ngoài."
+            },
+            {
+                question: "Biện pháp nào ít thực hiện khi điều trị viêm tắc tĩnh mạch chi dưới bao gồm:",
+                options: ["Bất động chân kéo dài 3 tuần cho đến khi hết sốt.", "Điều trị kháng sinh, corticoid", "Thuốc chống đông máu.", "Theo dõi điều trị bằng xét nghiệm thời gian Quick, Howell.", "Phẫu thuật lấy cục máu đông"],
+                correct: 4,
+                explanation: "Phẫu thuật lấy cục máu đông là một can thiệp lớn, có nhiều nguy cơ và chỉ được chỉ định trong những trường hợp rất nặng, không đáp ứng với điều trị nội khoa hoặc có nguy cơ hoại tử chi."
+            }
+        ];
+
+        function buildQuiz() {
+            quizData.forEach((currentQuestion, questionIndex) => {
+                const options = currentQuestion.options.map((option, optionIndex) => `
+                    <div class="custom-radio">
+                        <input type="radio" name="question${questionIndex}" id="q${questionIndex}o${optionIndex}" value="${optionIndex}">
+                        <label for="q${questionIndex}o${optionIndex}">${option}</label>
+                    </div>
+                `).join('');
+
+                const questionElement = document.createElement('div');
+                questionElement.classList.add('bg-white', 'p-6', 'rounded-lg', 'shadow-md');
+                questionElement.innerHTML = `
+                    <p class="font-semibold text-lg mb-4">Câu ${questionIndex + 1}: ${currentQuestion.question}</p>
+                    <div class="space-y-3">${options}</div>
+                `;
+                quizContainer.appendChild(questionElement);
+            });
+        }
+
+        function showResults() {
+            let score = 0;
+            const inputs = quizContainer.querySelectorAll('input[type="radio"]');
+            inputs.forEach(input => input.disabled = true);
+
+            quizData.forEach((currentQuestion, questionIndex) => {
+                const selectedOption = quizForm.querySelector(`input[name="question${questionIndex}"]:checked`);
+                const questionDiv = quizContainer.children[questionIndex];
+                const optionLabels = questionDiv.querySelectorAll('label');
+
+                const correctAnswerIndex = currentQuestion.correct;
+                const correctAnswerLabel = optionLabels[correctAnswerIndex];
+                correctAnswerLabel.parentElement.classList.add('correct-answer');
+
+                if (selectedOption) {
+                    const userAnswerIndex = parseInt(selectedOption.value);
+                    const userChoiceLabel = optionLabels[userAnswerIndex];
+                    userChoiceLabel.parentElement.classList.add('user-choice');
+
+                    if (userAnswerIndex === correctAnswerIndex) {
+                        score++;
+                    } else {
+                        userChoiceLabel.parentElement.classList.add('incorrect-answer');
+                    }
+                }
+                
+                // Add explanation
+                if(currentQuestion.explanation) {
+                    const explanationDiv = document.createElement('div');
+                    explanationDiv.className = 'explanation';
+                    explanationDiv.innerHTML = `<strong>Giải thích:</strong> ${currentQuestion.explanation}`;
+                    questionDiv.appendChild(explanationDiv);
+                }
+            });
+
+            scoreText.textContent = `Bạn đã trả lời đúng ${score} trên ${quizData.length} câu.`;
+            resultContainer.classList.remove('hidden');
+            submitBtn.classList.add('hidden');
+            retryBtn.classList.remove('hidden');
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function retryQuiz() {
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            quizContainer.innerHTML = '';
+            buildQuiz();
+            
+            resultContainer.classList.add('hidden');
+            submitBtn.classList.remove('hidden');
+            retryBtn.classList.add('hidden');
+        }
+
+        quizForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            showResults();
+        });
+        
+        retryBtn.addEventListener('click', retryQuiz);
+
+        // Initial build
+        buildQuiz();
+
+    </script>
+</body>
+</html>
+
